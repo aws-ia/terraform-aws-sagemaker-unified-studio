@@ -153,3 +153,10 @@ variable "query_execution_role_arn" {
     error_message = "Must be a valid IAM role ARN."
   }
 }
+
+# --- Advanced ---
+variable "skip_subnet_validation" {
+  description = "Skip subnet-in-VPC validation. Set to true when VPC/subnets are created in the same Terraform apply and IDs are not known at plan time."
+  type        = bool
+  default     = false
+}

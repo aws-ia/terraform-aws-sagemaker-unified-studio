@@ -17,7 +17,7 @@ resource "random_string" "suffix" {
 
 locals {
   account_id = data.aws_caller_identity.current.account_id
-  region     = data.aws_region.current.id
+  region     = data.aws_region.current.region
 
   # Generate dynamic domain name if not provided
   domain_name = var.domain_name != null ? var.domain_name : "domain-${random_string.suffix.result}"
@@ -327,6 +327,7 @@ module "tooling_blueprint" {
 
   manage_access_role_arn = local.manage_access_role_arn
   provisioning_role_arn  = local.provisioning_role_arn
+  skip_subnet_validation = var.skip_subnet_validation
   tags                   = var.tags
 }
 
