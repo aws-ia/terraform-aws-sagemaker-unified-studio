@@ -327,6 +327,7 @@ module "tooling_blueprint" {
 
   manage_access_role_arn = local.manage_access_role_arn
   provisioning_role_arn  = local.provisioning_role_arn
+  skip_subnet_validation = var.skip_subnet_validation
   tags                   = var.tags
 }
 

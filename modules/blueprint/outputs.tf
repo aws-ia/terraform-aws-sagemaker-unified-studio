@@ -4,7 +4,7 @@
 
 output "blueprint_id" {
   description = "The environment blueprint ID (resolved from blueprint_name)"
-  value       = data.aws_datazone_environment_blueprint.this.id
+  value       = local.blueprint_id
 }
 
 output "blueprint_name" {
@@ -14,7 +14,7 @@ output "blueprint_name" {
 
 output "entity_id" {
   description = "Entity identifier for policy grants (account_id:blueprint_id)"
-  value       = "${local.account_id}:${data.aws_datazone_environment_blueprint.this.id}"
+  value       = "${local.account_id}:${local.blueprint_id}"
 
   # Force consumers (e.g. project-profile module) to wait until the blueprint
   # configuration resource has been applied. Without this, downstream data
