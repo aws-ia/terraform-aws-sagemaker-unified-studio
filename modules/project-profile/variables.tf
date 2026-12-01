@@ -46,6 +46,28 @@ variable "domain_unit_id" {
   default     = null
 }
 
+variable "tooling_account_id" {
+  description = "AWS account ID where the Tooling blueprint is configured. Defaults to the current account. Set this for multi-account deployments where Tooling runs in the domain account."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.tooling_account_id == null || can(regex("^[0-9]{12}$", var.tooling_account_id))
+    error_message = "Account ID must be a 12-digit number."
+  }
+}
+
+variable "additional_tooling_accounts" {
+  description = "List of additional AWS account IDs that need their own Tooling environment configuration in the profile. Required for multi-account deployments where ON_CREATE blueprints target associated accounts."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for id in var.additional_tooling_accounts : can(regex("^[0-9]{12}$", id))])
+    error_message = "All entries must be 12-digit AWS account IDs."
+  }
+}
+
 variable "blueprints" {
   description = <<-EOT
     Map of environment configurations to include in this project profile.
@@ -61,11 +83,16 @@ variable "blueprints" {
     Tooling is added automatically (deployment_order = 0) and does not need an entry.
     Note: For EmrOnEks, you must provide eksClusterArn in parameter_overrides.
 
+    For multi-account deployments, set `account_id` per blueprint to specify which
+    AWS account the environment should be provisioned in. If not set, defaults to
+    the current account.
+
     Example:
       blueprints = {
         "Lakehouse Database" = {
           blueprint       = "DataLake"
           deployment_mode = "ON_CREATE"
+          account_id      = "123456789012" # optional: multi-account only
           parameter_overrides = { glueDbName = { value = "glue_db", is_editable = true } }
         }
         "OnDemand Redshift Serverless" = {
@@ -81,6 +108,7 @@ variable "blueprints" {
   type = map(object({
     blueprint       = string
     description     = optional(string)
+    account_id      = optional(string)
     deployment_mode = optional(string, "ON_CREATE")
     region          = optional(string)
     parameter_overrides = optional(map(object({
@@ -117,4 +145,10 @@ variable "blueprint_dependencies" {
   description = "List of blueprint entity IDs to ensure they are created before the profile. Pass the entity_id output from each blueprint module. This prevents race conditions when blueprints and profiles are deployed in the same apply."
   type        = list(string)
   default     = []
+}
+
+variable "skip_blueprint_validation" {
+  description = "Skip the precondition check that verifies all blueprints are configured. Set to true for cross-account deployments where blueprint configs in associated accounts are not visible from the domain account."
+  type        = bool
+  default     = false
 }

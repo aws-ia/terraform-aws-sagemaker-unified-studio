@@ -12,12 +12,17 @@ data "aws_caller_identity" "current" {}
 data "aws_region" "current" {}
 
 # Data source needed to get root domain unit
+# Skipped in cross-account mode (when domain_unit_ids are provided explicitly)
 data "aws_datazone_domain" "main" {
-  id = var.domain_id
+  count = length(var.domain_unit_ids) > 0 ? 0 : 1
+  id    = var.domain_id
 }
 
-# Resolve blueprint ID from name
+# Resolve blueprint ID from name (skipped when skip_blueprint_lookup = true).
+# A plain bool drives the count because environment_blueprint_id is often only
+# known after apply (it comes from a lookup against a domain created in the same run).
 data "aws_datazone_environment_blueprint" "this" {
+  count     = var.skip_blueprint_lookup ? 0 : 1
   domain_id = var.domain_id
   name      = var.blueprint_name
   managed   = true
@@ -38,9 +43,9 @@ locals {
   subnet_validation_map = { for pair in local.subnet_region_pairs : pair.key => pair }
 }
 
-# Validate subnets are in the specified VPC (only when regional params are used)
+# Validate subnets are in the specified VPC (only when regional params are used and validation not skipped)
 data "aws_subnet" "validation" {
-  for_each = local.subnet_validation_map
+  for_each = var.skip_subnet_validation ? {} : local.subnet_validation_map
   id       = each.value.subnet_id
   region   = each.value.region
 }
@@ -54,6 +59,9 @@ locals {
   region            = data.aws_region.current.id
   domain_id_suffix  = replace(var.domain_id, "/^dzd-/", "")
   domain_account_id = var.domain_account_id != null ? var.domain_account_id : local.account_id
+
+  # Resolved blueprint ID: pre-provided or looked up via data source
+  blueprint_id = var.skip_blueprint_lookup ? var.environment_blueprint_id : data.aws_datazone_environment_blueprint.this[0].id
 
   enabled_regions = length(var.regional_parameters) > 0 ? keys(var.regional_parameters) : [local.region]
 
@@ -89,7 +97,8 @@ locals {
   } : null
 
   # Resolve domain unit IDs: user-provided list, or fall back to root domain unit
-  effective_domain_unit_ids = length(var.domain_unit_ids) > 0 ? toset(var.domain_unit_ids) : toset([data.aws_datazone_domain.main.root_domain_unit_id])
+  # In cross-account mode, domain_unit_ids MUST be provided since the domain data source is skipped
+  effective_domain_unit_ids = length(var.domain_unit_ids) > 0 ? toset(var.domain_unit_ids) : toset([data.aws_datazone_domain.main[0].root_domain_unit_id])
 }
 
 ######################################
@@ -147,12 +156,19 @@ resource "terraform_data" "manage_access_role_validation" {
 
 resource "aws_datazone_environment_blueprint_configuration" "this" {
   domain_id                = var.domain_id
-  environment_blueprint_id = data.aws_datazone_environment_blueprint.this.id
+  environment_blueprint_id = local.blueprint_id
   manage_access_role_arn   = local.manage_access_role_arn
   provisioning_role_arn    = local.provisioning_role_arn
   enabled_regions          = local.enabled_regions
   regional_parameters      = local.regional_parameters
   global_parameters        = var.global_parameters
+
+  lifecycle {
+    precondition {
+      condition     = !var.skip_blueprint_lookup || var.environment_blueprint_id != null
+      error_message = "environment_blueprint_id must be set when skip_blueprint_lookup = true."
+    }
+  }
 
   depends_on = [
     terraform_data.subnet_vpc_validation,
@@ -163,14 +179,17 @@ resource "aws_datazone_environment_blueprint_configuration" "this" {
 
 ######################################
 # Policy Grant
+# Created with whichever account's provider runs this module. In multi-account
+# setups that is the associated (child) account that owns the blueprint
+# configuration; the entity identifier is "<that account>:<blueprint id>".
 ######################################
 
 resource "awscc_datazone_policy_grant" "this" {
-  count = length(var.domain_unit_ids) > 0 ? length(var.domain_unit_ids) : 1
+  count = var.create_policy_grant ? (length(var.domain_unit_ids) > 0 ? length(var.domain_unit_ids) : 1) : 0
 
   domain_identifier = var.domain_id
   entity_type       = "ENVIRONMENT_BLUEPRINT_CONFIGURATION"
-  entity_identifier = "${local.account_id}:${data.aws_datazone_environment_blueprint.this.id}"
+  entity_identifier = "${local.account_id}:${local.blueprint_id}"
   policy_type       = "CREATE_ENVIRONMENT_FROM_BLUEPRINT"
 
   detail = {
@@ -182,7 +201,7 @@ resource "awscc_datazone_policy_grant" "this" {
       project_designation = "CONTRIBUTOR"
       project_grant_filter = {
         domain_unit_filter = {
-          domain_unit                = length(var.domain_unit_ids) > 0 ? var.domain_unit_ids[count.index] : data.aws_datazone_domain.main.root_domain_unit_id
+          domain_unit                = length(var.domain_unit_ids) > 0 ? var.domain_unit_ids[count.index] : data.aws_datazone_domain.main[0].root_domain_unit_id
           include_child_domain_units = true
         }
       }
@@ -197,6 +216,7 @@ resource "awscc_datazone_policy_grant" "this" {
 ######################################
 
 resource "time_sleep" "blueprint_propagation" {
+  count           = var.create_policy_grant ? 1 : 0
   depends_on      = [awscc_datazone_policy_grant.this]
   create_duration = "5s"
 }
