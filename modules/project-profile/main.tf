@@ -49,7 +49,7 @@ data "awscc_datazone_environment_blueprint_configuration" "this" {
 
 locals {
   account_id = data.aws_caller_identity.current.account_id
-  region     = data.aws_region.current.id
+  region     = data.aws_region.current.region
 
   # Tooling account: explicit override > current account (multi-account: domain account)
   tooling_account_id = var.tooling_account_id != null ? var.tooling_account_id : local.account_id
