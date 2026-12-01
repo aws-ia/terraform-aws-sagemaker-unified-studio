@@ -10,7 +10,7 @@ It does not create the domain itself. Use the root domain module in the source a
 - Creates an `aws_ram_resource_share` in the source account, scoped with the `AWSRAMPermissionsAmazonDatazoneDomainExtendedServiceAccess` permission
 - Associates the domain ARN with the share and the destination account as a principal
 - Accepts the RAM share in the destination account via `aws_ram_resource_share_accepter` (skipped when `using_organizations = true`)
-- Invokes `modules/blueprint/bootstrap` against the destination account to create the `AmazonSageMakerProvisioning-*` and `AmazonSageMakerManageAccess-*` IAM roles and to configure Lake Formation
+- Invokes `modules/blueprint-bootstrap` against the destination account to create the `AmazonSageMakerProvisioning-*` and `AmazonSageMakerManageAccess-*` IAM roles
 - Validates at plan time that both providers are configured for the same AWS region (DataZone cross-account associations require region parity)
 
 ## Required providers
@@ -30,7 +30,7 @@ Before applying this module:
 
 1. **Create the domain in the source account** using the root module or the AWS console. You'll need the resulting `domain_id` (`dzd-...`) for `var.domain_id`.
 
-2. **Configure two AWS provider profiles or credentials** — one for each account. Both must be in the same AWS region. The destination credentials must have permission to create IAM roles, accept RAM shares (when not using Organizations), and configure Lake Formation.
+2. **Configure two AWS provider profiles or credentials** — one for each account. Both must be in the same AWS region. The destination credentials must have permission to create IAM roles, accept RAM shares (when not using Organizations), and create IAM roles.
 
 3. **(Recommended) Verify RAM share permissions** in the source account. If your account uses an SCP, RCP, or RAM permissions configuration that restricts external principals, you may need to allow `ram:AssociateResourceShare` and the `AWSRAMPermissionsAmazonDatazoneDomainExtendedServiceAccess` managed permission ARN.
 
@@ -43,8 +43,6 @@ This module handles the cross-account roles and RAM share. The following items a
 - **Configure blueprints in the destination account** for any environment types your projects will use. Invoke `modules/blueprint` with the `aws` provider pointing at the destination, passing the role ARNs from this module's outputs (`manage_access_role_arn`, `provisioning_role_arn`).
 
 - **Add the destination account as an environment account** in any project profiles that should provision into it. Project profiles support per-environment-configuration `aws_account.aws_account_id` values.
-
-- **Verify Lake Formation registration** if you plan to use SageMaker Lakehouse. The bootstrap submodule sets the destination's data lake admins; you may also need to register specific S3 locations.
 
 - **(Manual, console-only)** If your domain uses identity center single-sign-on, end users from the destination account may need to log in once to create their DataZone user profile before they can be added as project members.
 
@@ -110,6 +108,7 @@ module "cross_account" {
 |------|---------|
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.5 |
 | <a name="requirement_aws"></a> [aws](#requirement\_aws) | >= 6.19.0 |
+| <a name="requirement_time"></a> [time](#requirement\_time) | >= 0.13.1 |
 
 ## Providers
 
@@ -118,12 +117,13 @@ module "cross_account" {
 | <a name="provider_aws.destination"></a> [aws.destination](#provider\_aws.destination) | >= 6.19.0 |
 | <a name="provider_aws.source"></a> [aws.source](#provider\_aws.source) | >= 6.19.0 |
 | <a name="provider_terraform"></a> [terraform](#provider\_terraform) | n/a |
+| <a name="provider_time"></a> [time](#provider\_time) | >= 0.13.1 |
 
 ## Modules
 
 | Name | Source | Version |
 |------|--------|---------|
-| <a name="module_bootstrap"></a> [bootstrap](#module\_bootstrap) | ../blueprint/bootstrap | n/a |
+| <a name="module_bootstrap"></a> [bootstrap](#module\_bootstrap) | ../blueprint-bootstrap | n/a |
 
 ## Resources
 
@@ -134,6 +134,7 @@ module "cross_account" {
 | [aws_ram_resource_share.domain_share](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ram_resource_share) | resource |
 | [aws_ram_resource_share_accepter.receiver_accept](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ram_resource_share_accepter) | resource |
 | [terraform_data.region_consistency_validation](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |
+| [time_sleep.share_propagation](https://registry.terraform.io/providers/hashicorp/time/latest/docs/resources/sleep) | resource |
 | [aws_caller_identity.alternate](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
 | [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
 | [aws_datazone_domain.main](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/datazone_domain) | data source |

@@ -30,9 +30,13 @@ output "resource_share_name" {
 output "manage_access_role_arn" {
   description = "ARN of the ManageAccess role created in the destination account by the bootstrap submodule"
   value       = module.bootstrap.manage_access_role_arn
+
+  depends_on = [time_sleep.share_propagation]
 }
 
 output "provisioning_role_arn" {
   description = "ARN of the Provisioning role created in the destination account by the bootstrap submodule"
   value       = module.bootstrap.provisioning_role_arn
+
+  depends_on = [time_sleep.share_propagation]
 }

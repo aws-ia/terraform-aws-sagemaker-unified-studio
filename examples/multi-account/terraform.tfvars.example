@@ -1,0 +1,34 @@
+# Multi-Account SMUS Deployment
+# Copy to terraform.tfvars and fill in your values.
+#
+# VPCs are auto-created in each account — no need to provide VPC/subnet IDs.
+
+aws_region = "us-east-1"
+
+# --- AWS CLI Profiles ---
+aws_profile_account_a = "domain-account"
+aws_profile_account_b = "producer-account"
+# aws_profile_account_c = "consumer-account"
+
+# --- Deployment Phases ---
+enable_account_b = true
+enable_account_c = false
+
+# --- Account IDs ---
+account_a_id = "111111111111"
+account_b_id = "222222222222"
+# account_c_id = "333333333333"
+
+# --- Domain ---
+domain_name = "multi-account-domain"
+enable_sso  = true
+
+# --- Users ---
+producer_users = []
+consumer_users = []
+
+# --- Tags ---
+tags = {
+  Environment = "dev"
+  CostCenter  = "data-platform"
+}
