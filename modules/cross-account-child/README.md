@@ -46,6 +46,18 @@ module "datalake_in_b" {
 - Use this module's `domain_id` output in anything that runs as this account. It waits for the share. Right after a share is created, calls from the child account can fail with `Unauthorized` for a short time.
 - `using_organizations` must match the value given to `cross-account-domain`.
 
+## Known issue: Lake Formation admins left behind after a teardown
+
+When DataZone builds a project's environments in this account, it adds this module's Provisioning and ManageAccess roles to the account's **Lake Formation data lake administrators**. Destroying the domain deletes the roles, but DataZone does not remove them from that list. Terraform does not manage the list either, because it is one setting for the whole account, shared by every domain.
+
+Lake Formation checks the whole admin list whenever an entry is added. One deleted role in the list makes the next domain's Tooling environment fail with:
+
+```
+Failed to add ... as data lake administrator: invalid principal detected
+```
+
+After you destroy a domain, remove the admins whose roles no longer exist, in each child account. Keep the other entries and every other setting. For example, in the Lake Formation console under **Administrative roles and tasks**, or with `aws lakeformation get-data-lake-settings` and `put-data-lake-settings`.
+
 ## Requirements
 
 | Name | Version |
