@@ -37,14 +37,14 @@ resource "terraform_data" "blueprint_dependencies" {
 # Without this check, a project profile could reference an unconfigured blueprint,
 # causing environment creation failures at project time.
 #
-# Only lines WITHOUT an account_id are checked; those are built in this account.
-# A line with an account_id is built in that (child) account. Its configuration lives
-# there, and this account's provider cannot read it, so the line is NOT checked. The
-# caller must make sure the blueprint module ran in that account for that blueprint.
-# The rule reads only the configuration, so the set of checks is known at plan time.
+# Only entries WITHOUT an account_id are checked. They are built in this account, so
+# this account's provider can read their configuration. An entry with an account_id is
+# built in another account, where this provider cannot read it, so it is not checked.
+# The caller must make sure the blueprint module ran in that account. Which entries are
+# checked depends only on var.blueprints, so it is known at plan time.
 #
-# depends_on on the terraform_data marker defers this read until after the
-# blueprint module resources have been applied.
+# The id below includes var.blueprint_dependencies (as an empty string), so this read
+# waits until the blueprint modules have been applied.
 data "awscc_datazone_environment_blueprint_configuration" "this" {
   for_each = local.validated_blueprint_ids
   id       = "${var.domain_id}|${each.value}${join("", var.blueprint_dependencies) == "" ? "" : ""}"
@@ -54,23 +54,26 @@ locals {
   account_id = data.aws_caller_identity.current.account_id
   region     = data.aws_region.current.id
 
-  # Account each environment is built in: the entry's account_id, or this account.
-  # Tooling can be given an entry in var.blueprints to choose its account.
-  tooling_account_id = try(var.blueprints["Tooling"].account_id, null) != null ? var.blueprints["Tooling"].account_id : local.account_id
+  # Account for the Tooling environment. Tooling is always created, so var.blueprints
+  # needs no "Tooling" entry. Add one with an account_id only to build Tooling in
+  # another account. That entry sets the account and nothing else.
+  tooling_account_id = coalesce(try(var.blueprints["Tooling"].account_id, null), local.account_id)
 
-  # The managed blueprint NAME to look up for each entry. The map key is always the
-  # environment configuration name; the blueprint is always taken from `blueprint`.
+  # Entry name -> managed blueprint name to look up. The entry name (the map key) only
+  # labels the environment configuration. The blueprint comes from `blueprint`.
   lookup_names = {
     for name, bp in var.blueprints : name => bp.blueprint
   }
 
-  # Tooling is added automatically and always resolves to the "Tooling" blueprint.
+  # Tooling always uses the "Tooling" blueprint, even when var.blueprints has a
+  # "Tooling" entry.
   tooling_lookup_name = "Tooling"
 
-  # Unique set of blueprint names that require a data lookup (always include Tooling).
+  # Unique set of blueprint names to look up (always includes Tooling).
   blueprint_names_to_lookup = toset(concat([local.tooling_lookup_name], values(local.lookup_names)))
 
-  # Resolved blueprint ID per configuration name (map key), via the name lookup.
+  # Blueprint ID per entry name. Tooling is set first and any "Tooling" entry is skipped
+  # in the second block, so its `blueprint` field is ignored.
   blueprint_ids = merge(
     {
       "Tooling" = data.aws_datazone_environment_blueprint.this[local.tooling_lookup_name].id
