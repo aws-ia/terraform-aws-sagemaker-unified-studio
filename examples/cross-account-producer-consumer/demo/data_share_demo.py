@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Producer -> catalog -> consumer demo for the multi-account example.
+"""Producer -> catalog -> consumer demo for the cross-account-producer-consumer example.
 
 What it does (each step is skipped if it is already done, so you can rerun it):
 

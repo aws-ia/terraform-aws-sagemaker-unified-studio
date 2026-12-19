@@ -1,6 +1,6 @@
 # Data sharing demo
 
-`data_share_demo.py` shows data moving from the producer account to the consumer account through the domain, after `examples/multi-account` has been applied.
+`data_share_demo.py` shows data moving from the producer account to the consumer account through the domain, after `examples/cross-account-producer-consumer` has been applied.
 
 ## What it does
 

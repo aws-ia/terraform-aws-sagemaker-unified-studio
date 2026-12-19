@@ -1,5 +1,5 @@
 <!-- BEGIN_TF_DOCS -->
-# Multi-Account SageMaker Unified Studio Deployment
+# Cross-Account Producer and Consumer Example
 
 This example runs one SageMaker Unified Studio domain across three AWS accounts:
 
