@@ -1,0 +1,30 @@
+# SageMaker Unified Studio Cross-Account Example
+# Copy this file to terraform.tfvars and set your values.
+
+# AWS CLI profiles:
+#   source_profile      - the account that owns the domain
+#   destination_profile - the account the domain is shared with
+# Set to null to use the default credential chain.
+source_profile      = "domain-account"
+destination_profile = "associated-account"
+
+# Both accounts must use this region.
+aws_region = "us-east-1"
+
+# true only when both accounts are in one AWS Organization with RAM sharing turned on.
+# The share is then accepted automatically.
+using_organizations = false
+
+# Domain
+domain_name        = "my-unified-studio"
+domain_description = "SageMaker Unified Studio domain shared cross-account"
+
+# VPC and subnets for the domain's Tooling blueprint (null = the default VPC)
+# vpc_id     = "vpc-xxx"
+# subnet_ids = ["subnet-xxx", "subnet-xxx"]
+
+# S3 bucket for the domain (null = created for you)
+# s3_bucket_name = "my-existing-bucket"
+
+enable_sso  = false
+environment = "test"

@@ -61,11 +61,17 @@ variable "blueprints" {
     Tooling is added automatically (deployment_order = 0) and does not need an entry.
     Note: For EmrOnEks, you must provide eksClusterArn in parameter_overrides.
 
+    For multi-account deployments, set `account_id` per entry to choose the AWS account
+    the environment is built in. If not set, it defaults to the current account. To
+    build Tooling in another account, add a `Tooling` entry with `account_id`.
+    Several entries can use the same blueprint in different accounts.
+
     Example:
       blueprints = {
         "Lakehouse Database" = {
           blueprint       = "DataLake"
           deployment_mode = "ON_CREATE"
+          account_id      = "123456789012" # optional: multi-account only
           parameter_overrides = { glueDbName = { value = "glue_db", is_editable = true } }
         }
         "OnDemand Redshift Serverless" = {
@@ -81,6 +87,7 @@ variable "blueprints" {
   type = map(object({
     blueprint       = string
     description     = optional(string)
+    account_id      = optional(string)
     deployment_mode = optional(string, "ON_CREATE")
     region          = optional(string)
     parameter_overrides = optional(map(object({

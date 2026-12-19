@@ -27,8 +27,10 @@ data "aws_datazone_environment_blueprint" "this" {
 locals {
   subnet_region_pairs = flatten([
     for region, params in var.regional_parameters : [
-      for subnet_id in params.subnet_ids : {
-        key       = "${region}:${subnet_id}"
+      for idx, subnet_id in params.subnet_ids : {
+        # Key by position, not by subnet ID. When the subnets are created in the same
+        # run, their IDs are unknown at plan time, but how many there are is known.
+        key       = "${region}:${idx}"
         region    = region
         subnet_id = subnet_id
         vpc_id    = params.vpc_id
@@ -51,7 +53,7 @@ data "aws_subnet" "validation" {
 
 locals {
   account_id        = data.aws_caller_identity.current.account_id
-  region            = data.aws_region.current.id
+  region            = data.aws_region.current.region
   domain_id_suffix  = replace(var.domain_id, "/^dzd-/", "")
   domain_account_id = var.domain_account_id != null ? var.domain_account_id : local.account_id
 
