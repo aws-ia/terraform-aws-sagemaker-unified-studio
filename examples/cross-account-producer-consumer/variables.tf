@@ -6,7 +6,7 @@
 # Account C: Consumer account — Tooling and DataLake (Glue, Athena)
 #
 # VPCs for B and C are created by the example's own folder,
-# modules/multi-account-vpc-example, matching the VPC the SMUS console builds.
+# modules/cross-account-vpc-example, matching the VPC the SMUS console builds.
 #####################################################################################
 
 variable "aws_region" {

@@ -131,7 +131,7 @@ data "aws_subnets" "account_a_private" {
 
 module "vpc_account_b" {
   count  = var.enable_account_b ? 1 : 0
-  source = "./modules/multi-account-vpc-example"
+  source = "./modules/cross-account-vpc-example"
   providers = {
     aws = aws.account_b
   }
@@ -142,7 +142,7 @@ module "vpc_account_b" {
 
 module "vpc_account_c" {
   count  = var.enable_account_c ? 1 : 0
-  source = "./modules/multi-account-vpc-example"
+  source = "./modules/cross-account-vpc-example"
   providers = {
     aws = aws.account_c
   }

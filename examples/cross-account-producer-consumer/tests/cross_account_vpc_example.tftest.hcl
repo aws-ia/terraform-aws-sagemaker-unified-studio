@@ -22,7 +22,7 @@ run "vpc_defaults" {
   command = plan
 
   module {
-    source = "./modules/multi-account-vpc-example"
+    source = "./modules/cross-account-vpc-example"
   }
 
   assert {
@@ -55,7 +55,7 @@ run "vpc_three_private_subnets" {
   command = plan
 
   module {
-    source = "./modules/multi-account-vpc-example"
+    source = "./modules/cross-account-vpc-example"
   }
 
   variables {
@@ -78,7 +78,7 @@ run "vpc_bad_cidr" {
   command = plan
 
   module {
-    source = "./modules/multi-account-vpc-example"
+    source = "./modules/cross-account-vpc-example"
   }
 
   variables {
@@ -92,7 +92,7 @@ run "vpc_subnet_count_out_of_range" {
   command = plan
 
   module {
-    source = "./modules/multi-account-vpc-example"
+    source = "./modules/cross-account-vpc-example"
   }
 
   variables {
