@@ -3,7 +3,7 @@
 variable "domain_id" {
   description = "The ID of the SageMaker Unified Studio domain"
   type        = string
-  
+
   validation {
     condition     = can(regex("^dzd[-_][a-zA-Z0-9_-]{1,36}$", var.domain_id))
     error_message = "Domain ID must be in the format 'dzd_' or 'dzd-' followed by 1-36 alphanumeric characters, underscores, and hyphens."
@@ -13,7 +13,7 @@ variable "domain_id" {
 variable "project_name" {
   description = "Name of the project"
   type        = string
-  
+
   validation {
     condition     = length(var.project_name) > 0 && length(var.project_name) <= 64
     error_message = "Project name must be between 1 and 64 characters."
@@ -24,7 +24,7 @@ variable "project_description" {
   description = "Description of the project"
   type        = string
   default     = "SageMaker Unified Studio project created with Terraform"
-  
+
   validation {
     condition     = length(var.project_description) <= 2048
     error_message = "Project description must be 2048 characters or less."
@@ -34,7 +34,7 @@ variable "project_description" {
 variable "project_profile_id" {
   description = "ID of the project profile to use for this project"
   type        = string
-  
+
   validation {
     condition     = length(var.project_profile_id) > 0
     error_message = "Project profile ID must be a non-empty string."
@@ -47,7 +47,7 @@ variable "project_role" {
   default     = null
 
   validation {
-    condition = var.project_role == null || can(regex("^arn:aws:iam::[0-9]{12}:role/.+", var.project_role))
+    condition     = var.project_role == null || can(regex("^arn:aws:iam::[0-9]{12}:role/.+", var.project_role))
     error_message = "Project role ARN must be a valid IAM role ARN."
   }
 }
@@ -62,7 +62,7 @@ variable "user_parameters" {
     }))
   }))
   default = []
-  
+
   validation {
     condition = alltrue([
       for param in var.user_parameters : length(param.environment_configuration_name) > 0
@@ -75,7 +75,7 @@ variable "aws_region" {
   description = "AWS region for API calls during cleanup"
   type        = string
   default     = null
-  
+
   validation {
     condition     = var.aws_region == null || can(regex("^[a-z0-9-]+$", var.aws_region))
     error_message = "AWS region must be a valid region identifier."
