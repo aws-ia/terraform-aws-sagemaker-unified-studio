@@ -14,7 +14,7 @@ locals {
         }
       }
     }
-  } : merge(
+    } : merge(
     # User principals
     {
       for u in var.user_principals : "user.${u}" => {

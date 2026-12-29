@@ -22,4 +22,8 @@ terraform {
       version = ">= 3.8.1"
     }
   }
+
+  provider_meta "aws" {
+    user_agent = ["AWS/1.0 aws-ia/sagemaker-unified-studio:0.3.0"]
+  }
 }

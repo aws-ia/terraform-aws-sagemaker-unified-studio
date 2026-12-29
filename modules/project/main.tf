@@ -9,7 +9,7 @@ data "aws_region" "current" {}
 # Used to determine whether the profile contains the ToolingLite blueprint,
 # which requires a project_role to be supplied.
 data "awscc_datazone_project_profile" "this" {
-  id    = "${var.domain_id}|${var.project_profile_id}"
+  id = "${var.domain_id}|${var.project_profile_id}"
 }
 
 # Local values
@@ -31,7 +31,7 @@ resource "awscc_datazone_project" "main" {
   description       = var.project_description
 
   # Only set project_profile_id if it's provided and not empty
-  project_profile_id = var.project_profile_id != null && var.project_profile_id != "" ? var.project_profile_id : null
+  project_profile_id     = var.project_profile_id != null && var.project_profile_id != "" ? var.project_profile_id : null
   project_execution_role = var.project_role
   # User parameters for environment configurations
   # Transform the input variable to match awscc provider's expected structure
